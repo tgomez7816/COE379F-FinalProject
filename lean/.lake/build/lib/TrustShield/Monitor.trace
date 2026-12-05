@@ -1,0 +1,5 @@
+{"log":
+ [{"message":
+   ".> LEAN_PATH=././.lake/build/lib LD_LIBRARY_PATH= /home/skb3295/.elan/toolchains/leanprover--lean4---v4.14.0/bin/lean ././././TrustShield/Monitor.lean -R ./././. -o ././.lake/build/lib/TrustShield/Monitor.olean -i ././.lake/build/lib/TrustShield/Monitor.ilean -c ././.lake/build/ir/TrustShield/Monitor.c --json",
+   "level": "trace"}],
+ "depHash": "1162196258805046896"}

@@ -1,0 +1,5 @@
+streamlit>=1.30
+pytest>=7
+# For the fine-tuned classifier (AI team):
+# torch
+# transformers
