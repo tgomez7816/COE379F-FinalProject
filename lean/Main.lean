@@ -1,51 +1,63 @@
-/-
-  Executable wrapper around TrustShield.decide, called by the Python pipeline.
+import TrustShield
 
-  Protocol: one request per line on stdin, one verdict per line on stdout.
-    request : <spf> <dkim> <dmarc> <consistent> <score> <theta> <theta_fail>
-      spf/dkim/dmarc : pass | fail | none
-      consistent     : true | false
-      score, thetas  : natural numbers in per-mille (0..1000)
-    reply   : verified | deliver | quarantine | error:<reason>
-  A malformed request returns error:..., which Python maps to quarantine.
--/
-import TrustShield.Monitor
 open TrustShield
 
-def parseAuth : String → Option AuthResult
+/-! Claude wrote main. Carlton wrote everything else.-/
+
+
+/-! ## Turning text into Lean values -/
+
+def parseSPF : String → Option SPFResult
+  | "pass"      => some .pass
+  | "fail"      => some .fail
+  | "softfail"  => some .softfail
+  | "neutral"   => some .neutral
+  | "none"      => some .none
+  | "temperror" => some .temperror
+  | "permerror" => some .permerror
+  | _           => none
+
+def parseDKIM : String → Option DKIMResult
   | "pass" => some .pass
   | "fail" => some .fail
-  | "none" => some .none
-  | _      => Option.none
+  | "temperror" => some .temperror
+  | "permerror" => some .permerror
+  | "none"      => some .none
+  | _           => none
+
+def parseDMARC : String → Option DMARCResult
+  | "pass" => some .pass
+  | "fail" => some .fail
+  | "temperror" => some .temperror
+  | "permerror" => some .permerror
+  | "none"      => some .none
+  | _           => none
 
 def parseBool : String → Option Bool
-  | "true"  => some true
-  | "false" => some false
-  | _       => Option.none
+  | "true"  => true
+  | "false" => false
+  | _       => none
+
+/-! ## Turning a verdict into text for Python -/
 
 def verdictName : Verdict → String
-  | .verified => "verified"
-  | .deliver => "deliver"
-  | .quarantine => "quarantine"
+  | .verifiedLegitimate => "verified_legitimate"
+  | .suspicious         => "suspicious"
+  | .quarantined        => "quarantined"
 
-def handle (line : String) : String :=
-  match (line.trim.splitOn " ").filter (· ≠ "") with
-  | [s, k, d, c, sc, t, tf] =>
-    match parseAuth s, parseAuth k, parseAuth d, parseBool c,
-          sc.toNat?, t.toNat?, tf.toNat? with
-    | some s, some k, some d, some c, some sc, some t, some tf =>
-      verdictName (decide t tf ⟨s, k, d, c⟩ sc)
-    | _, _, _, _, _, _, _ => "error:bad-field"
-  | _ => "error:arity"
+/-! ## Entry point: called as  <spf> <dkim> <dmarc> <score> <theta> <timedOut> -/
 
-partial def loop (stdin : IO.FS.Stream) (stdout : IO.FS.Stream) : IO Unit := do
-  let line ← stdin.getLine
-  if line.isEmpty then return
-  if line.trim.isEmpty then loop stdin stdout
-  else
-    stdout.putStrLn (handle line)
-    stdout.flush
-    loop stdin stdout
-
-def main : IO Unit := do
-  loop (← IO.getStdin) (← IO.getStdout)
+def main (args : List String) : IO UInt32 := do
+  match args with
+  | [spf, dkim, dmarc, score, theta, tmo] =>
+    match parseSPF spf, parseDKIM dkim, parseDMARC dmarc,
+          score.toNat?, theta.toNat?, parseBool tmo with
+    | some s, some d, some m, some sc, some t, some b =>
+      IO.println (verdictName (verdictOf t ⟨⟨s, d, m⟩, sc, b⟩))
+      return 0
+    | _, _, _, _, _, _ =>
+      IO.eprintln "error: could not parse input"
+      return 1
+  | _ =>
+    IO.eprintln "usage: <spf> <dkim> <dmarc> <score> <theta> <timedOut>"
+    return 1
