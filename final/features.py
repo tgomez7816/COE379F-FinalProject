@@ -50,7 +50,7 @@ def url_rep_score(urls:list[str]) -> tuple[float, int, int]: #score 0-1 -> highe
         if re.search(r"\d+\.\d+\.\d+\.\d+", host):
             score += 0.5 #raw IP address as host
         if any(b in host for b in BRAND_KEYWORDS) and not host.endswith(
-                ("paypal.com", "apple.com", "amazon.com", "microsoft.com", #common brand impersonations
+                ("paypal.com", "apple.com", "amazon.com", "microsoft.com", #common brand impersonations (AI suggested)
                  "google.com", "chase.com", "wellsfargo.com", "netflix.com")):
             score += 0.5 #brand keyword in unofficial domain
         if u.startswith("http://"):
@@ -60,9 +60,31 @@ def url_rep_score(urls:list[str]) -> tuple[float, int, int]: #score 0-1 -> highe
         total += min(score, 1.0)
     return min(total / len(urls), 1.0), len(urls), len(urls)
 
-#sender/recipient mismatch detection
+#sender/recipient mismatch detection -> header consistency clain BUT not same as SPF/DKIM/DMARC results
+def sender_recipient_mismatch(from_header: str, return_path: str) -> bool: #true when display 'From' != sender/return-path
+    def domain(addr: str) -> str: 
+        m = re.search(r"@([\w.\-]+)", addr or "")
+        return m.group(1).lower() if m else ""
+    from_dom = domain(from_header) #display 'From'
+    env_dom = domain(return_path) #sender
+    return bool(from_dom and env_dom and from_dom != env_dom)
 
 #urgency language scoring
+URGENCY_PATTERNS = [ #common urgency/threat phrases used in phishing (AI suggested)
+    r"\burgent(ly)?\b", r"\bimmediately\b", r"\bwithin\s+\d+\s+(hours?|minutes?)\b",
+    r"\bact\s+now\b", r"\bexpire[ds]?\b", r"\bsuspend(ed|s)?\b",
+    r"\bverify\s+your\s+(account|identity)\b", r"\bfinal\s+(warning|notice)\b",
+    r"\baccount\s+(locked|blocked|disabled)\b", r"\bclick\s+here\b",
+    r"\bsecurity\s+alert\b", r"\bunauthorized\s+(login|access)\b",
+    r"\bavoid\s+(suspension|deactivation)\b", r"\b24\s*hours\b",
+]
+URGENCY_RE = re.compile("|".join(URGENCY_PATTERNS), re.IGNORECASE) 
+
+def urgency_score(body: str, subject: str = "") -> float: #ensity of urgency phrases, normalized by text length
+    text = f"{subject}\n{body}"
+    hits = len(URGENCY_RE.findall(text)) #gets all matches from urgency patterns
+    words = max(len(text.split()), 1)
+    return min(hits / (words / 50.0) / 3.0, 1.0) #saturates ~3 hits/50 words
 
 #Homoglyph-domain detection
 
