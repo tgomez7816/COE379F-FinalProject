@@ -80,9 +80,44 @@ def evaluate_robustness(classifier, test_set: list[dict], n_variants: int = 3): 
 
 
 if __name__ == "__main__":
-    with open("data/test_set.jsonl") as f:
-        test_set = [json.loads(line) for line in f]
-    #classifier injected
-    #from classifier import make_classifier
-    #report = evaluate_robustness(make_classifier(), test_set)
-    #print(json.dumps(report, indent=2))
+    import argparse
+    import json
+
+    from classifier import load_classifier
+    from parser import parse_email #builds ParsedEmail objects from raw files
+
+    ap = argparse.ArgumentParser(
+        description="TrustShield adversarial robustness evaluation")
+    ap.add_argument("--test-set", default="data/test_set.jsonl")
+    ap.add_argument("--model-dir", default=None,
+                    help="Hugging Face model folder; omit to use the "
+                         "HeuristicClassifier baseline")
+    ap.add_argument("--n-variants", type=int, default=3)
+    ap.add_argument("--out", default="adversarial_report.json")
+    args = ap.parse_args()
+
+    
+    with open(args.test_set) as f: #load the held-out test set (JSONL: one parsed email per line)
+        test_set = [json.loads(line) for line in f] 
+
+    # Classifier injection via the shared factory:
+    #--model-dir <path>  -> TransformerClassifier (fine-tuned DistilBERT)
+    #no --model-dir      -> HeuristicClassifier (feature-based baseline)
+    clf = load_classifier(args.model_dir)
+
+    #module's evaluate_robustness to the Classifier protocol:
+    #predict(ParsedEmail) -> ClassifierOutput -> the score lives in .score.
+    def score_fn(email: dict) -> float:
+        return clf.predict(parse_email(email)).score
+
+    report = evaluate_robustness(
+        score_fn,
+        test_set,
+        n_variants=args.n_variants,
+    )
+    report["model_name"] = clf.name #record which classifier was evaluated
+
+    print(json.dumps(report, indent=2))
+    with open(args.out, "w") as f:
+        f.write(json.dumps(report, indent=2))
+
