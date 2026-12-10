@@ -38,3 +38,16 @@ Messages addressed:
 This group of 3 functions detect lookalike domains. This function should catch examples like; paypa1-verify.com instead of paypal.com, or Unicode homoglyphs invisible to the human eye.
 
 #### `_skeleton(domain)`
+Returns a canonical skeleton of attackers domain.
+The function NFKD-normalizes the string:
+- folding accented/Unicode confusables to base characters
+- maps visual lookalikes (0→o, 1→l, 3→e) into a canonical form
+To identify domains that "look" identical to a human.
+
+#### '_levenshtein_close(a, b, tol)`
+Returns True if their edit distance is ≤ tol (int 2). This function does an edit-distance comparison for near-misses that survive skeleton folding (ex. paypal-secure.com vs paypal.com differ by a small edit). The tol=2 bound keeps it from flagging unrelated domains.
+
+#### `homog_domain(from_header, urls)`
+Returns True when either of 2 checks fail:
+1. If the candidate's skeleton matches the legitimate domain's skeleton, they're visually confusable (ex. аpple.com with a Cyrillic "а" folds to the same skeleton as apple.com). This is the homoglyph-detection half.
+2. The edit-distance check catches typosquatting (swapped, missing, or doubled letters), which skeleton comparison alone can't detect since UTS #39 only covers characters that look alike, not typos.

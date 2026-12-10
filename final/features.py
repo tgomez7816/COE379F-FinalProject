@@ -80,7 +80,7 @@ URGENCY_PATTERNS = [ #common urgency/threat phrases used in phishing (AI suggest
 ]
 URGENCY_RE = re.compile("|".join(URGENCY_PATTERNS), re.IGNORECASE) 
 
-def urgency_score(body: str, subject: str = "") -> float: #ensity of urgency phrases, normalized by text length
+def urgency_score(body: str, subject: str = "") -> float: #density of urgency phrases, normalized by text length
     text = f"{subject}\n{body}"
     hits = len(URGENCY_RE.findall(text)) #gets all matches from urgency patterns
     words = max(len(text.split()), 1)
@@ -90,6 +90,45 @@ def urgency_score(body: str, subject: str = "") -> float: #ensity of urgency phr
 LEGIT_DOMAINS = {"paypal.com", "apple.com", "amazon.com", "microsoft.com", #common legitimate domains (AI suggested)
                  "google.com", "chase.com", "wellsfargo.com", "netflix.com",
                  "outlook.com", "gmail.com"}
+
+def _skeleton(domain: str) -> str: #NFKD-fold confusables to a skeleton
+    d = unicodedata.normalize("NFKD", domain).encode("ascii", "ignore").decode() #breaks characters into base components -> convert to bytes, drop what can't be ASCII -> back to str
+    table = str.maketrans({"0": "o", "1": "l", "3": "e", "5": "s", #transition table, maps confusing characters to visual equivalent
+                           "7": "t", "4": "a", "8": "b", "vv": "w"})
+    return d.lower().translate(table)
+
+def homog_domain(from_header: str, urls: list[str]) -> bool: #returns True if any observed domain is a lookalike of a known brand domain
+    candidates = []
+    m = re.search(r"@([\w.\-]+)", from_header or "") #gets domain from sender address
+    if m:
+        candidates.append(m.group(1).lower())
+    for u in urls:
+        try:
+            h = urlparse(u if "//" in u else "//" + u).hostname #adds // so urlparse can work
+            if h:
+                candidates.append(h.lower())
+        except ValueError: #malformed urls are skipped
+            pass
+    for c in candidates:
+        sk = _skeleton(c) #computes the canonical skeleton
+        for legit in LEGIT_DOMAINS:
+            if c == legit: #if exactly = -> no flag for legitimate cite
+                continue
+            if sk == _skeleton(legit) or _leven_close(sk, legit): #checks for canonical confusables and typosquatting
+                return True
+    return False
+
+def _leven_close(a: str, b: str, tol: int = 2) -> bool:
+    if abs(len(a) - len(b)) > tol: #early exit for strings with length differences > tol
+        return False
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1,
+                           prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1] <= tol
 
 #public entry point
 
