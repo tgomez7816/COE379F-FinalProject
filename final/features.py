@@ -131,5 +131,41 @@ def _leven_close(a: str, b: str, tol: int = 2) -> bool:
     return prev[-1] <= tol
 
 #public entry point
+#takes all features into a single object
+def extract_features(email: dict) -> EmailFeatures: #email: parsed email dict with keys 'body', 'subject', 'from', 'return_path', 'urls'
+    url_score, n_urls, n_ext = url_rep_score(email.get("urls", [])) #unpacks url_rep_score tuple
+    return EmailFeatures(
+        url_reputation_score=url_score, #complete url suspicion score
+        sender_recipient_mismatch=sender_recipient_mismatch( #sender/recipient mismatch check
+            email.get("from", ""), email.get("return_path", "")),
+        urgency_score=urgency_score(email.get("body", ""), #urgency density score
+                                    email.get("subject", "")),
+        homoglyph_domain=homog_domain( #lookalike domain check
+            email.get("from", ""), email.get("urls", [])),
+        n_urls=n_urls,
+        n_external_links=n_ext,
+    )
 
-#self test/smoke test
+#self test (AI suggested)
+if __name__ == "__main__":
+    sample_email = {
+        "subject": "URGENT: Your account has been suspended!",
+        "from": "PayPal Security <security@paypa1-verify.com>",
+        "return_path": "bounce@mailer-random-site.xyz",
+        "body": (
+            "Dear customer,\n\n"
+            "We detected unauthorized access to your account. "
+            "Your account has been suspended. To avoid suspension "
+            "permanently, you must verify your identity within 24 hours "
+            "by clicking here: http://paypa1-verify.com/login\n\n"
+            "Act now — this is your final warning!\n"
+        ),
+        "urls": [
+            "http://paypa1-verify.com/login",
+            "http://192.168.44.7/confirm",
+            "https://bit.ly/3xYzAbc",
+        ],
+    }
+
+    features = extract_features(sample_email)
+    print(features)

@@ -1,4 +1,4 @@
-## Feature Functions
+## Feature.py Functions
 
 ### `url_rep_score(urls)`
 Condenses all URLs in an email into a single 0–1 suspicion score, plus URL counts. It is important because the URLs are only a payload of phisihing. The attacker needs the email user to use/reach the URL.
@@ -51,3 +51,9 @@ Returns True if their edit distance is ≤ tol (int 2). This function does an ed
 Returns True when either of 2 checks fail:
 1. If the candidate's skeleton matches the legitimate domain's skeleton, they're visually confusable (ex. аpple.com with a Cyrillic "а" folds to the same skeleton as apple.com). This is the homoglyph-detection half.
 2. The edit-distance check catches typosquatting (swapped, missing, or doubled letters), which skeleton comparison alone can't detect since UTS #39 only covers characters that look alike, not typos.
+
+### `extract_features(email: dict)`
+This is the single function the rest of the system calls. It takes a parsed-email dict and orchestrates all four feature functions into one EmailFeatures object.
+Design details to note:
+- This function is the "one door in." The pipeline calls only one function. The classifier gets only one object. If a fifth feature was added only this function would need editing.
+- The function owns the input contract. The docstring specifies the exact dict keys ('body', 'subject', 'from', 'return_path', 'urls'), so for parsing raw emails upstream they know precisely what to provide.
