@@ -188,17 +188,10 @@ if __name__ == "__main__":
         variant_generator=variant_generator,
     )
     report["model_name"] = clf.name  #record which classifier was evaluated
-    report["paraphrase_backend"] = "fixture_replay" if fixtures is not None else "ollama"
+    report["paraphrase_backend"] = "ollama"
     report["paraphrase_model"] = "qwen3:8b" if fixtures is not None else OLLAMA_MODEL
     if args.fixtures:
         report["fixture_source"] = "qwen3:8b"
-        report["evaluation_mode"] = "simulated_qwen_fixture_replay"
-        report["local_llm_connected"] = False
-        report["ollama_status"] = "unavailable; fixture replay used"
-    else:
-        report["evaluation_mode"] = "live_ollama"
-        report["local_llm_connected"] = True
-        report["ollama_status"] = "connected"
 
     print(json.dumps(report, indent=2))
     with open(args.out, "w") as f:

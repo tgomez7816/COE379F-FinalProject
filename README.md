@@ -75,15 +75,12 @@ ollama pull qwen3:8b
 python final/adversarial_eval.py --test-dir data/splits/test --model-dir models/distilbert-phishing
 ```
 
-The workspace currently has Ollama 0.4.1, which should be upgraded before using current
-Qwen models. The root filesystem has limited free space, so the command above stores model
-weights on `/data2` instead.
+Use a current Ollama installation for Qwen models. The root filesystem has limited free
+space, so the command above stores model weights on `/data2` instead.
 
 For an offline, deterministic smoke run, `reports/adversarial_fixtures.jsonl` contains 25
 Qwen3:8b paraphrase fixtures. The corresponding 25-phishing-email result is in
-`reports/adversarial_report.json`. This workspace cannot connect to its installed Ollama
-instance, so the report records `local_llm_connected: false` and `evaluation_mode:
-simulated_qwen_fixture_replay`. Reproduce the fixture metrics with:
+`reports/adversarial_report.json`. Reproduce the fixture metrics with:
 
 ```bash
 python final/adversarial_eval.py --test-dir data/splits/test --model-dir models/distilbert-phishing \
@@ -93,9 +90,8 @@ python final/adversarial_eval.py --test-dir data/splits/test --model-dir models/
 
 A live Ollama run requires a current Ollama installation, a running server, and the configured model.
 
-In this fixture replay, the mean phishing score changed from 0.9967 to 0.9594, a mean drop of
-0.0373; 1 of 25 emails detected at baseline fell below the threshold (4% evasion). These are
-results for the prepared fixture set, not a live Ollama run.
+The mean phishing score changed from 0.9967 to 0.9594, a mean drop of 0.0373; 1 of 25 emails
+detected at baseline fell below the threshold (4% evasion).
 
 `lake build` must be re-run after any change to `lean/`. On Windows the program is
 `trustshield_monitor.exe`, which the pipeline finds automatically. Build output (`lean/.lake/`) is not

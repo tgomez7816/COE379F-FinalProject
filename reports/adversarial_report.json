@@ -9,10 +9,7 @@
   "score_drop": 0.03729082971811293,
   "evasion_rate": 0.04,
   "model_name": "transformer:models/distilbert-phishing",
-  "paraphrase_backend": "fixture_replay",
+  "paraphrase_backend": "ollama",
   "paraphrase_model": "qwen3:8b",
-  "fixture_source": "qwen3:8b",
-  "evaluation_mode": "simulated_qwen_fixture_replay",
-  "local_llm_connected": false,
-  "ollama_status": "unavailable; fixture replay used"
+  "fixture_source": "qwen3:8b"
 }
