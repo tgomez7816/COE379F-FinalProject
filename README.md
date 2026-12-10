@@ -15,9 +15,11 @@ raw email ─► parser ─┬─► content classifier ─────── ph
 | Member | Role | Main files |
 |---|---|---|
 | Taylor Gomez | AI classifier: features, adversarial evaluation | `final/features.py`, `final/adversarial_eval.py` ([README](final/features_adversarial_README.md)) |
-| Tanuj Tekkale | AI classifier: model training and evaluation | *(classifier to be added)* |
+| Tanuj Tekkale | AI classifier: DistilBERT fine-tuning, threshold selection, test evaluation | `scripts/train_classifier.py`, `reports/classifier_test_metrics.json`, `environment.yml` |
 | Carlton Parker | Formal verification | `lean/` ([specification](Formal%20Methods%20Specification%20Document.pdf)) |
-| Samarth Bhatt | Prototype integration: pipeline, Python–Lean bridge, demo, tests | `trustshield/`, `app.py`, `tests/`, `scripts/`, `samples/` |
+| Samarth Bhatt | Prototype integration: pipeline, Python–Lean bridge, demo, tests | `trustshield/`, `app.py`, `tests/`, `scripts/prepare_data.py`, `scripts/download_data.sh`, `samples/` |
+
+The project proposal is [COE 379L_ Final Project Proposal.pdf](COE%20379L_%20Final%20Project%20Proposal.pdf).
 
 ## Quick start
 
@@ -60,7 +62,14 @@ model. Base weights are downloaded from Hugging Face the first time the
 training command runs. To keep CPU training practical, the script defaults to two epochs,
 batch size 8, and a 256-token limit; these can be adjusted with command-line options.
 
-`lake build` must be re-run after any change to `lean/`. Build output (`lean/.lake/`) is not
+Adversarial evaluation (needs `OPENAI_API_KEY` for the paraphrasing step) writes a JSON report:
+
+```bash
+python final/adversarial_eval.py --test-dir data/splits/test --model-dir models/distilbert-phishing
+```
+
+`lake build` must be re-run after any change to `lean/`. On Windows the program is
+`trustshield_monitor.exe`, which the pipeline finds automatically. Build output (`lean/.lake/`) is not
 committed: a stale binary gives wrong answers silently.
 
 ## Repository layout
@@ -80,9 +89,14 @@ committed: a stale binary gives wrong answers silently.
 | `trustshield/audit.py` | Hash-chained audit log |
 | `trustshield/cli.py`, `app.py` | Command line and Streamlit demo |
 | `tests/` | Pipeline tests and the Lean-vs-Python comparison |
-| `scripts/` | Data download and train/validation/test split |
+| `scripts/download_data.sh`, `scripts/prepare_data.py` | Data download, deduplication, train/validation/test split |
+| `scripts/train_classifier.py` | DistilBERT fine-tuning; picks the threshold on validation, reports test metrics |
+| `reports/classifier_test_metrics.json` | Test metrics of the fine-tuned classifier |
+| `environment.yml`, `requirements.txt` | Conda and pip environments |
 | `samples/` | Demo emails, one for each verdict ([list](samples/README.md)) |
-| `final/` | Feature extraction and adversarial evaluation |
+| `final/features.py` | Hand-crafted features: URL reputation, sender mismatch, urgency, homoglyph domains |
+| `final/adversarial_eval.py` | Paraphrase-attack robustness evaluation of the classifier |
+| `Formal Methods Specification Document.pdf` | Formal specification and proof summary |
 
 ## Decision rule (`verdictOf`, lean/TrustShield/Monitor.lean)
 
@@ -138,17 +152,28 @@ lean/.lake/build/bin/trustshield_monitor <spf> <dkim> <dmarc> <score> <theta> <t
 * **Audit log.** Every verdict is written once to a hash-chained JSON Lines file. Editing,
   deleting or reordering a record breaks the chain (`python -m trustshield verify-audit <file>`).
 
-## Fine-tuned classifier run
+## Results
 
-The checked-in evaluation summary is [reports/classifier_test_metrics.json](reports/classifier_test_metrics.json).
-On the downloaded, deduplicated held-out split, the one-epoch CPU run (128-token limit)
-achieved precision 0.986, recall 1.000, and F1 0.993 at the validation-selected threshold
-of 0.85. The trained weights are generated locally under `models/` and are not checked in.
+### Fine-tuned classifier (DistilBERT)
 
-## Heuristic baseline (θ = 700)
+From [reports/classifier_test_metrics.json](reports/classifier_test_metrics.json): one epoch on CPU,
+128-token limit, threshold 0.85 chosen on the validation split, evaluated on the held-out test split.
 
-Test split of 523 deduplicated emails (114 phishing, 409 ham). These numbers are a baseline for
-the fine-tuned classifier to beat.
+| Test emails | Accuracy | Precision | Recall | F1 | TP | FP | FN | TN |
+|---|---|---|---|---|---|---|---|---|
+| 827 | 0.996 | 0.986 | 1.000 | 0.993 | 211 | 3 | 0 | 613 |
+
+The trained weights are generated locally under `models/` and are not checked in.
+
+**Caveat.** The legitimate emails are from 2003 and the phishing emails from 2022–2025, so part
+of this score may come from telling the two eras apart (topics, formatting, vocabulary) rather
+than from detecting phishing. Results on a same-era dataset would likely be lower.
+
+### End-to-end verdicts with the heuristic baseline (θ = 700)
+
+Measured on an earlier 523-email test split (114 phishing, 409 ham), so these counts are not
+directly comparable with the 827-email split above. They show how the Lean rule's three verdicts
+behave with a weak classifier.
 
 | Verdict | Phishing | Ham |
 |---|---|---|
