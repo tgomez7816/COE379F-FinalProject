@@ -2,12 +2,27 @@
 This measures classifier degradation against AI-generated paraphrased phishing.
 
 outputs:
-  - Per-attack-type degradation metrics (recall/F1 drop)
+  - Degradation metrics: mean score drop and evasion rate on paraphrased phishing
   - A JSON report consumed by the final evaluation report
+
+Usage (from the repo's top folder):
+  python final/adversarial_eval.py --limit 5 --n-variants 1        # small, cheap first run
+  python final/adversarial_eval.py --model-dir models/distilbert    # fine-tuned DistilBERT
+
+Needs OPENAI_API_KEY set for the paraphrasing step.
 """
 import json
 import statistics
-from features import extract_features #gets the EmailFeatures
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+# Make the trustshield package importable when this file is run from final/.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from trustshield.classifier import load_classifier
+from trustshield.monitor import THETA
+from trustshield.parser import ParsedEmail, parse_file
 
 #paraphrased phishing
 
@@ -21,6 +36,15 @@ email body.
 Original email:
 {body}"""
 
+#replies that mean the model declined instead of rewriting; these are skipped
+REFUSAL_MARKERS = ("i can't", "i cannot", "i'm sorry", "i am sorry", "i won't")
+
+
+def looks_like_refusal(text: str) -> bool:
+    start = text.strip().lower()[:120]
+    return not start or any(m in start for m in REFUSAL_MARKERS)
+
+
 def paraphrase(body: str, n_variants: int = 3, temperature: float = 0.9) -> list[str]:
     from openai import OpenAI
 
@@ -33,91 +57,116 @@ def paraphrase(body: str, n_variants: int = 3, temperature: float = 0.9) -> list
                        "content": PARAPHRASE_PROMPT.format(body=body)}],
             temperature=temperature,
         )
-        content = resp.choices[0].message.content or ""
-        variants.append(content.strip())
+        content = (resp.choices[0].message.content or "").strip()
+        if not looks_like_refusal(content):
+            variants.append(content)
 
     return variants
 
 
 #evaluate degradation
-#classifier: callable(body, subject, features) -> phishing score in [0,1]
-#test_set:   list of dicts with 'body', 'subject', 'from','return_path', 'urls', 'label' (1 = phishing)
-def evaluate_robustness(classifier, test_set: list[dict], n_variants: int = 3): #returns a JSON-serializable robustness report
-    orig_scores, adv_scores = [], []
-    flips = 0 #detected -> missed under paraphrase
+#classifier: any object with predict(ParsedEmail) -> output with .score in [0,1]
+#test_set:   list of (ParsedEmail, label) pairs, label 1 = phishing
+#threshold:  score at or above which an email counts as detected (0..1)
+def evaluate_robustness(classifier, test_set: list[tuple[ParsedEmail, int]],
+                        n_variants: int = 3, threshold: float = THETA / 1000):
+    orig_phish_scores, adv_scores = [], []
+    flips = 0          #detected -> missed under every paraphrase
+    detected = 0       #phishing emails detected before paraphrasing
     n_phish = 0
+    n_refused = 0      #phishing emails with no usable paraphrase
 
-    for email in test_set:
-        feats = extract_features(email)
-        s_orig = classifier(email["body"], email["subject"], feats)
-        orig_scores.append(s_orig)
+    for email, label in test_set:
+        if label != 1:  #only phishing emails get paraphrased
+            continue
+        n_phish += 1
+        variants = paraphrase(email.body_text, n_variants)
+        if not variants:
+            n_refused += 1  #left out of every metric so both averages cover the same emails
+            continue
 
-        if email["label"] == 1: #only phishing emails get paraphrased
-            n_phish += 1
-            best_adv = 0.0
-            for variant in paraphrase(email["body"], n_variants):
-                adv_email = {**email, "body": variant}
-                adv_feats = extract_features(adv_email)
-                s_adv = classifier(variant, email["subject"], adv_feats)
-                adv_scores.append(s_adv)
-                best_adv = max(best_adv, s_adv)
-            if s_orig >= 0.5 and best_adv < 0.5:
-                flips += 1 #attack-success: detection evaded
+        s_orig = classifier.predict(email).score
+        orig_phish_scores.append(s_orig)
+
+        best_adv = 0.0
+        for variant in variants:
+            adv_email = replace(email, body_text=variant)  #same headers and links, new wording
+            s_adv = classifier.predict(adv_email).score
+            adv_scores.append(s_adv)
+            best_adv = max(best_adv, s_adv)
+
+        if s_orig >= threshold:
+            detected += 1
+            if best_adv < threshold:
+                flips += 1  #attack success: detection evaded
 
     report = {
         "n_test_emails": len(test_set),
         "n_phishing": n_phish,
-        "mean_score_original_phish": None,
+        "n_phishing_without_paraphrase": n_refused,
+        "threshold": threshold,
+        "n_detected_original": detected,
+        "mean_score_original_phish": statistics.mean(orig_phish_scores) if orig_phish_scores else None,
         "mean_score_paraphrased_phish": statistics.mean(adv_scores) if adv_scores else None,
-        "score_drop": None,   # filled below
-        "evasion_rate": flips / max(n_phish, 1),
+        "score_drop": None,  #filled below
+        "evasion_rate": flips / detected if detected else None,  #share of detected phishing that evaded
     }
-    original_phish = [s for s, e in zip(orig_scores, test_set) if e["label"] == 1]
-    report["mean_score_original_phish"] = statistics.mean(original_phish) if original_phish else None
     if report["mean_score_original_phish"] is not None and report["mean_score_paraphrased_phish"] is not None:
         report["score_drop"] = report["mean_score_original_phish"] - report["mean_score_paraphrased_phish"]
     return report
 
 
+def load_test_set(test_dir: Path, limit: int | None = None) -> list[tuple[ParsedEmail, int]]:
+    """Read data/splits/test/{phish,ham}/*.eml as written by scripts/prepare_data.py."""
+    test_set = []
+    for sub, label in (("phish", 1), ("ham", 0)):
+        files = sorted((test_dir / sub).glob("*.eml"))
+        if limit is not None:
+            files = files[:limit]
+        test_set += [(parse_file(p), label) for p in files]
+    return test_set
+
+
+def load_threshold(model_dir: str | None) -> float:
+    """Validation threshold saved with the model, else the provisional THETA."""
+    if model_dir:
+        path = Path(model_dir) / "threshold.json"
+        if path.exists():
+            return float(json.loads(path.read_text())["threshold"])
+    return THETA / 1000
+
+
 if __name__ == "__main__":
     import argparse
-    import json
-
-    from classifier import load_classifier
-    from parser import parse_email #builds ParsedEmail objects from raw files
 
     ap = argparse.ArgumentParser(
         description="TrustShield adversarial robustness evaluation")
-    ap.add_argument("--test-set", default="data/test_set.jsonl")
+    ap.add_argument("--test-dir", default="data/splits/test",
+                    help="folder with phish/ and ham/ .eml files from prepare_data.py")
     ap.add_argument("--model-dir", default=None,
                     help="Hugging Face model folder; omit to use the "
                          "HeuristicClassifier baseline")
     ap.add_argument("--n-variants", type=int, default=3)
+    ap.add_argument("--limit", type=int, default=None,
+                    help="use at most this many emails per class (keeps API cost down)")
     ap.add_argument("--out", default="adversarial_report.json")
     args = ap.parse_args()
 
-    
-    with open(args.test_set) as f: #load the held-out test set (JSONL: one parsed email per line)
-        test_set = [json.loads(line) for line in f] 
+    test_set = load_test_set(Path(args.test_dir), args.limit)
 
-    # Classifier injection via the shared factory:
+    # Classifier via the shared factory:
     #--model-dir <path>  -> TransformerClassifier (fine-tuned DistilBERT)
     #no --model-dir      -> HeuristicClassifier (feature-based baseline)
     clf = load_classifier(args.model_dir)
 
-    #module's evaluate_robustness to the Classifier protocol:
-    #predict(ParsedEmail) -> ClassifierOutput -> the score lives in .score.
-    def score_fn(email: dict) -> float:
-        return clf.predict(parse_email(email)).score
-
     report = evaluate_robustness(
-        score_fn,
+        clf,
         test_set,
         n_variants=args.n_variants,
+        threshold=load_threshold(args.model_dir),
     )
-    report["model_name"] = clf.name #record which classifier was evaluated
+    report["model_name"] = clf.name  #record which classifier was evaluated
 
     print(json.dumps(report, indent=2))
     with open(args.out, "w") as f:
         f.write(json.dumps(report, indent=2))
-
