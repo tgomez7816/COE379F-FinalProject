@@ -1,0 +1,21 @@
+Authentication-Results: mx.example.edu;
+ spf=pass smtp.mailfrom=courses.example.edu;
+ dkim=pass header.d=courses.example.edu;
+ dmarc=pass header.from=courses.example.edu
+Return-Path: <noreply@courses.example.edu>
+From: Course Staff <noreply@courses.example.edu>
+To: student@example.edu
+Subject: Reminder: project presentations on Monday
+Date: Fri, 04 Dec 2026 09:00:00 -0600
+Message-ID: <demo-0001@courses.example.edu>
+X-TrustShield-Note: synthetic demo email written for this project, not from the corpora
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hi all,
+
+This is a reminder that final project presentations are on Monday.
+Please bring your slides and be ready to answer questions about your project.
+
+See you then,
+Course Staff

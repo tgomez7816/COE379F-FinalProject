@@ -1,0 +1,404 @@
+Return-Path: 
+ msprvs1=KkejW2FD4os29=bounces-523438-14841@brewskingg77.holaquetal.tur.br
+Delivered-To: jose@monkey.org
+X-FDA: 82273578912.31.19C5F28
+Received: from mail-ej1-f104.google.com (mail-ej1-f104.google.com
+ [209.85.218.104])
+	by imf11.b.hostedemail.com (Postfix) with ESMTP id 06A0C80006
+	for <jose@monkey.org>; Wed, 26 Jun 2024 16:30:53 +0000 (UTC)
+Authentication-Results: imf11.b.hostedemail.com;
+	dkim=pass header.d=istema99smasd-great-site-net.20230601.gappssmtp.com
+ header.s=20230601 header.b=XLTa6wE7;
+	spf=pass (imf11.b.hostedemail.com: domain of
+ "msprvs1=KkejW2FD4os29=bounces-523438-14841@brewskingg77.holaquetal.tur.br"
+ designates 209.85.218.104 as permitted sender)
+ smtp.mailfrom="msprvs1=KkejW2FD4os29=bounces-523438-14841@brewskingg77.holaquetal.tur.br";
+	dmarc=permerror reason="Multiple policies defined in DNS"
+ header.from=holaquetal.tur.br (policy=permerror)
+ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed;
+ d=hostedemail.com;
+	s=arc-20220608; t=1719419447;
+	h=from:from:sender:reply-to:subject:subject:date:date:
+	 message-id:message-id:to:to:cc:mime-version:mime-version:
+	 content-type:content-type:
+	 content-transfer-encoding:content-transfer-encoding:in-reply-to:
+	 references:dkim-signature; bh=u46C1sZdbf7U3Yyi+Lh16s7Zr/ZTAxeJmQfC6AuTjwI=;
+	b=UCH1OEjuU6XpXU3fqiiqVHlEZSrbG/cUlR9MJW0INU7yxLQfYqMqJ+TvXsKvahCLnw8lT9
+	UBFtlXxRecvdPr8mzdx585UONF4X60/KVfx3XXoFDr5k7B/Q2Zbqst4PMwyLISUP1CMc+n
+	Mk5YssAHjlObjHbzfVbCtem00a+/z7o=
+ARC-Authentication-Results: i=1;
+	imf11.b.hostedemail.com;
+	dkim=pass header.d=istema99smasd-great-site-net.20230601.gappssmtp.com
+ header.s=20230601 header.b=XLTa6wE7;
+	spf=pass (imf11.b.hostedemail.com: domain of
+ "msprvs1=KkejW2FD4os29=bounces-523438-14841@brewskingg77.holaquetal.tur.br"
+ designates 209.85.218.104 as permitted sender)
+ smtp.mailfrom="msprvs1=KkejW2FD4os29=bounces-523438-14841@brewskingg77.holaquetal.tur.br";
+	dmarc=permerror reason="Multiple policies defined in DNS"
+ header.from=holaquetal.tur.br (policy=permerror)
+ARC-Seal: i=1; s=arc-20220608; d=hostedemail.com; t=1719419447; a=rsa-sha256;
+	cv=none;
+	b=uIuQzJ/UjzBAR66kgGp8ZmIeiur8Lg/gWiGAShlw4sry60mgFs2tRxvtbGCp6s8PAq7AmJ
+	89qm/pXnw1MUDVoBvpdax0Ck5VOGqKIQtIk7rDQ+m8QYSIKXbEDpn7/KSwixwDUUcFLD2W
+	5RTRCMA+3B3ts9UGkZUL5PBDqirLAOY=
+Received: by mail-ej1-f104.google.com with SMTP id
+ a640c23a62f3a-a724a8097deso505146566b.1
+        for <jose@monkey.org>; Wed, 26 Jun 2024 09:30:53 -0700 (PDT)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;
+        d=istema99smasd-great-site-net.20230601.gappssmtp.com; s=20230601;
+ t=1719419452; x=1720024252; darn=monkey.org;
+        h=content-transfer-encoding:mime-version:message-id:subject:from:to
+         :date:from:to:cc:subject:date:message-id:reply-to;
+        bh=u46C1sZdbf7U3Yyi+Lh16s7Zr/ZTAxeJmQfC6AuTjwI=;
+        b=XLTa6wE7QFORAID9dc9drOegd2ttd76QSoOFrWALAmVjby6tFdLrUrhr27D6UddDT2
+         EYkee97abJp4ttnvdGFuD/GvOlqEkBxPPevaTsUSNCslLwbsOkWTtgImka+DSz7FMUgq
+         BRk3dTJrJOkCMI03kh66AfyWNyny8gpGR0h/U8tQQ2zGdkudqSGl0F+DjICL0h5l1CmW
+         yvfiKpZvEdBhV6QhtL3RFtNQomM4yNipOQipx2Lnc1lKpUXG+yjrAw/RvY5t89FpF+a8
+         g+GTp7L0JhCs9h65uVu7xEND+HmWoVpVnBneUscOKVMzyk7iGo8rzjC9kOl6PUdmAoYx
+         L1RA==
+X-Google-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;
+        d=1e100.net; s=20230601; t=1719419452; x=1720024252;
+        h=content-transfer-encoding:mime-version:message-id:subject:from:to
+         :date:x-gm-message-state:from:to:cc:subject:date:message-id:reply-to;
+        bh=u46C1sZdbf7U3Yyi+Lh16s7Zr/ZTAxeJmQfC6AuTjwI=;
+        b=l99B3YRaQYBXNBi5TNimKfKYaSDow09BJ+IuYlOncQQ7BREm+hKYKHsA8WAUcDhF8a
+         KbQR6U+u99znk3cz4Unu+k8JFTfu3fA1maX6/1bEzrsSYo9/ClqdxLPgakKC0YFYlv1H
+         f1ewkJ4RGQ8rH5NhB1XtYpcmTk58xyABfi86MjWmij9jmAKRfOxe1U8uDI6BYgZ23QKO
+         ejDYOpbNKxrfrJiYs6U8pyo4nM+Jwof2aqyg5e34BokWBSFQi7xPy7PxQe9XgCkqi/FC
+         ZG/RAGcAasWuGQtig5x+wAjVG0S9nyl9Mz/a534xuYx2OTjlCk01DlrxMpr+oG5q/yjK
+         wWTg==
+X-Gm-Message-State: AOJu0YzahyreB2utSLM5me5VEgWyBfFmSkmuHsMRUdcQd5ekZiFAa9Qh
+	eNLvXAREgso6aiYGx9UeIMldCQtv2MRnOxbDNPRcrfIFwaWYqPk3qqQCarv4L6FnOFMW2A98vxM
+	NKYfUFXuzy8Yd7E8nCFQ/vmjjOsGi64BqIUjCm9z4E88=
+X-Google-Smtp-Source: 
+ AGHT+IG9TSdf4WlYo6hB9R7fjJfCKD7jxn/x1Id4jKoFP7dk0YehQoYZ63jtYRLNLf1dmI04urHfRHLxPdLf
+X-Received: by 2002:a17:906:144d:b0:a6f:9d57:8ccc with SMTP id
+ a640c23a62f3a-a7242cb6f28mr630935566b.33.1719419452200;
+        Wed, 26 Jun 2024 09:30:52 -0700 (PDT)
+Received: from mail-pf1-f422.google.com ([212.193.3.173])
+        by smtp-relay.gmail.com with ESMTPS id
+ a640c23a62f3a-a725f153c51sm10791966b.259.2024.06.26.09.30.52
+        for <jose@monkey.org>
+        (version=TLS1_3 cipher=TLS_AES_256_GCM_SHA384 bits=256/256);
+        Wed, 26 Jun 2024 09:30:52 -0700 (PDT)
+X-Relaying-Domain: brewskingg77.holaquetal.tur.br
+Date: Thu, 27 Jun 2024 02:30:49 +1000
+To: jose@monkey.org
+From: Prime Notification
+ <FAKLfqy36FdX7pXnjlbp-xHqJKeaf@brewskingg77.holaquetal.tur.br>
+Subject: Your Prime membership is Renewing on Thu, June 27,
+ 2024  2:30 AM   Reff-CDJZSJZG
+Message-ID: 
+ <lTFAhy7aCSGwyGzNIMvRqe3fxAH4G0auaLqFfuvbszM@mail-pf1-f422.google.com>
+X-Priority: 3
+X-Mailer: WebService/1.1.18291 YMailNorrin Mozilla/5.0 (Macintosh;
+ Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML,
+ like Gecko) Chrome/90.0.4430.212 Safari/537.36
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+X-Rspamd-Queue-Id: 06A0C80006
+X-Spam-Status: No, score=1.10
+X-Stat-Signature: ay4i4bo6xkccw1rmm8ihwy5fijc5wbd9
+X-Rspam-User: 
+X-Rspamd-Server: rspam05
+X-HE-Tag: 1719419453-86872
+X-HE-Meta: 
+ U2FsdGVkX1+ncEnrDeScxhdvKmgJcNSaDGPaM84DdNNdAQG19fhRb6gQykOJo9G+kiyfXEOQetjYh2tx6gNASQdwiVUPXNCMjmj67nNwqsViDnhFYdWz7AgG6w9IW6khmUZ36VJG8iQQUJuKegtPDW9ewAz8G095vFInb7Tg80conLzuk/Oo6045SlFkaiMvEQPsXJArK+o5IELqvMr28HakMVkWPufKSgWR/+Cmn2iJWLje3WrpSD+4SiNdWKNkpthD+CENklaOgCthxwKTI/QdF7Cl10xkwXGm5S/AmewtodKpNfY1Oljk7zEZmFZRK7IDy6mObiyHS4mOEB01VHaLKCWyAKCClnoQyvi+mXuLtd1QkfTt+pkYDmIH58u5c0uzPu0c26mYaOejJhIZkdO8tk1QvhPhDpOnkcNM1WsmadDQo+EZfwzUhJQbIQ1+NpshV2CvmJBiXoLDYxnKltg4DY3WuDUJyGr3673PYeJ6AEBOxEIac3oxa36rNXami+G7Gv3rBvnXf3vO2lyO97+YHYvHpMxcoxUUiJFpSKezP05mOoyLEV1utxp0tGPT2WnolDK3RbapBc6gh90+tiDC6EdyuyuDeClxcXAT0wm4PhOfCsDNWRlgNVF3xikPo88PZVdRC4i2wVN71uKvjLLeTT6wP0rKTt00ZMZOWF95tGxYFGJYogQpEy87yKfbBNk+Grl1kyjuSwDat0aqAy/4ngzzZCB9Y2+cjFcghdntfuZQlnZ0P26a5u94iJ6xCr3TSEXuss9kvjnBF+Kilwcs/hLrieuoFFUgffiIU1ZvB5/21Se3S5NZx6JkIUwBGl2Hb9JNAbarxTGMCBfgf0JusoMwF+BTp8aEU5/dmNT2oiMxDA8GpUAM98myH9WlfotOwqCjNYds0V364b98Tpc4HFByTvE0zctYZoh3hnMGRL+zFKjmwq7Db3E/lrB4Et0pjr/48oLmP42pwP9uA1htKPq
+ FqAYaStt8drTSfIHRgl3tVTrzsMsRDoi+A1Zx6In2eijeENyYtuNfspuLuussg12jOPgrk/hOjzn0FnxW4jOy6eTWLMIL9/s2gMXN0g80+EkwC+97p6EuMhwvjyEaGI2Bn7O6Ed8kIG5mjjyNX8qD+ocKLxZleaVNwWWZZ+ttI6jt/5YjcvJ4B2PrMamGfgkbAkGYksRJZZHbtCaJ7S5tgORQOoEaKoViWaI4+ahctA9I8AZA1vV8RwISg0/di3z/E41frT47YKoXBCV29W7efgxIlpSoDa75RUDaQw8M4Kr6ycEhwf/8lnBCeMqqSdvJEE4j99OjRxtSs4LYHx6Ey5Te8tciCcVv64PdMY2DjO2iR1IiRt+g/4WE9hevHNcpTleg9U1bUfDaBfO9InoO3oiIikqBYxz6igIlU08m3vnNvKM8mnvRbzjR2lMWjkXiRGGbq9S4wW6mH/GQ4Z4vAqLBqTNK4kKUQwsYVluLHrOtzvQyUKXhW8bQd7Y9To6SzrIvA5Wjy5/K/kL3t2rr5708axYcdlRvxaFc7SJvCIHRxRM28DUzeR76zMhF9UzPqXEJfqkrMnuY1MuYWS9yHgTOulJPlOYwbZbDRk/KmFfPy7CZ2txRi7d1Yu+ms2ZLpod3zLx2PB6ZucgwKtwTlAM27BBmLZraoaHN1t08RbYjod8U0zIOFWr0j5HqwpXw4o0g+fYIjq+uM/d1LgqeepDBJRWW9ZZr1Fd6LdIP5uzOq38ycAWrMsZbr0tUKA07VCyKQwsKVuTJm0Q2yiZaUTH2zBV4X7PQKTLZylZsbpT/ba1yAro/GMk7rx03HYNJzsWWLrKPbSe/5qDf+ViJkpm/RPXFJjuzKBGi
+Status: O
+X-Status: 
+X-Keywords: 
+X-UID: 189
+
+<div>=0A  <style type=3D"text/css">=0A    <!--=0A    .rps_e3f9 table.x_epic=
+-guarantor-additional-patients-table {=0A      border-width: 1px;=0A      b=
+order-style: solid;=0A      border-color: #e7e9ef;=0A      border-radius: 1=
+6px;=0A      background-color: white;=0A      width: 100%;=0A      table-la=
+yout: fixed;=0A      margin-top: 16px;=0A      margin-bottom: 32px;=0A     =
+ margin-right: auto;=0A      margin-left: auto;=0A      padding-top: 8px;=
+=0A      padding-bottom: 8px;=0A      padding-right: 16px;=0A      padding-=
+left: 16px=0A    }=0A=0A    .rps_e3f9 table.x_epic-guarantor-additional-pat=
+ients-table td {=0A      text-align: left;=0A      border-top: 1px solid #e=
+7e9ef;=0A      padding-top: 16px;=0A      padding-bottom: 16px;=0A      fon=
+t-family: CircularStd, Arial;=0A      font-size: 16px;=0A      font-weight:=
+ 500;=0A      line-height: 24px;=0A      letter-spacing: 0.2px;=0A      col=
+or: #171731=0A    }=0A=0A    @media screen and (min-width: 481px) {=0A     =
+ .rps_e3f9 table.x_epic-guarantor-additional-patients-table {=0A        bor=
+der-width: 1px;=0A        border-style: solid;=0A        border-color: #e7e=
+9ef;=0A        border-radius: 16px;=0A        background-color: white;=0A  =
+      width: 100%;=0A        table-layout: fixed;=0A        margin-top: 16p=
+x;=0A        margin-bottom: 32px;=0A        margin-right: auto;=0A        m=
+argin-left: auto;=0A        padding-top: 8px;=0A        padding-bottom: 8px=
+;=0A        padding-right: 32px;=0A        padding-left: 32px=0A      }=0A=
+=0A      .rps_e3f9 table.x_epic-guarantor-additional-patients-table td {=0A=
+        text-align: left;=0A        border-top: 1px solid #e7e9ef;=0A      =
+  padding-top: 24px;=0A        padding-bottom: 24px;=0A        font-family:=
+ CircularStd, Arial;=0A        font-size: 16px;=0A        font-weight: 500;=
+=0A        line-height: 24px;=0A        letter-spacing: 0.2px;=0A        co=
+lor: #171731=0A      }=0A    }=0A=0A    .rps_e3f9 .x_non-payment-impact-edu=
+cation-timeline {=0A      border-width: 1px;=0A      border-style: solid;=
+=0A      border-color: #e7e9ef;=0A      border-radius: 8px;=0A      line-he=
+ight: 24px=0A    }=0A=0A    .rps_e3f9 .x_non-payment-impact-education-timel=
+ine .x_bill-is-ready-description {=0A      margin-bottom: 24px=0A    }=0A=
+=0A    .rps_e3f9 .x_non-payment-impact-education-timeline .x_past-due-descr=
+iption {=0A      margin-bottom: 24px=0A    }=0A=0A    @media screen and (mi=
+n-width: 384px) {=0A      .rps_e3f9 .x_non-payment-impact-education-timelin=
+e .x_past-due-description {=0A        margin-bottom: 40px=0A      }=0A    }=
+=0A=0A    @media screen and (min-width: 405px) {=0A      .rps_e3f9 .x_non-p=
+ayment-impact-education-timeline .x_bill-is-ready-description {=0A        m=
+argin-bottom: 40px=0A      }=0A    }=0A=0A    @media screen and (min-width:=
+ 500px) {=0A      .rps_e3f9 .x_non-payment-impact-education-timeline .x_bil=
+l-is-ready-description {=0A        margin-bottom: 72px=0A      }=0A=0A     =
+ .rps_e3f9 .x_non-payment-impact-education-timeline .x_past-due-description=
+ {=0A        margin-bottom: 64px=0A      }=0A=0A      .rps_e3f9 .x_non-paym=
+ent-impact-education-timeline .x_timeline-details {=0A        padding-right=
+: 8px=0A      }=0A    }=0A=0A    .rps_e3f9 .x_responsive-padding-x {=0A    =
+  padding-left: 40px;=0A      padding-right: 40px=0A    }=0A=0A    .rps_e3f=
+9 .x_responsive-padding-x-2 {=0A      padding-left: 80px;=0A      padding-r=
+ight: 80px=0A    }=0A=0A    .rps_e3f9 .x_reverse-responsive-padding-x {=0A =
+     width: 578px=0A    }=0A=0A    .rps_e3f9 .x_wrapper {=0A      width: 10=
+0%;=0A      table-layout: fixed;=0A      background-color: #f2f8ff;=0A     =
+ border: 1px solid #E5E5E5;=0A      padding-top: 84px;=0A      padding-bott=
+om: 60px=0A    }=0A=0A    .rps_e3f9 a {=0A      color: inherit;=0A      tex=
+t-decoration: none;=0A      background-color: transparent=0A    }=0A=0A    =
+.rps_e3f9>div {=0A      margin: 0;=0A      padding: 0;=0A      background-c=
+olor: #ffffff=0A    }=0A=0A    .rps_e3f9 table {=0A      border-spacing: 0=
+=0A    }=0A=0A    .rps_e3f9 td {=0A      padding: 0=0A    }=0A=0A    .rps_e=
+3f9 img {=0A      border: 0=0A    }=0A=0A    @media screen and (max-width: =
+414px) {=0A      .rps_e3f9 .x_responsive-padding-x {=0A        padding-left=
+: 24px;=0A        padding-right: 24px=0A      }=0A=0A      .rps_e3f9 .x_res=
+ponsive-padding-x-2 {=0A        padding-left: 16px;=0A        padding-right=
+: 16px=0A      }=0A=0A      .rps_e3f9 .x_reverse-responsive-padding-x {=0A =
+       width: auto=0A      }=0A=0A      .rps_e3f9 .x_wrapper {=0A        pa=
+dding-top: 24px;=0A        padding-bottom: 24px=0A      }=0A    }=0A=0A    =
+@media screen and (max-width: 375px) {=0A      .rps_e3f9 .x_responsive-padd=
+ing-x-2 {=0A        padding-left: 4px;=0A        padding-right: 4px=0A     =
+ }=0A    }=0A    -->=0A  </style>=0A  <style type=3D"text/css">=0A    <!--=
+=0A    @font-face {=0A      font-family: CircularStd;=0A      font-weight: =
+normal=0A    }=0A=0A    @font-face {=0A      font-family: CircularStd;=0A  =
+    font-weight: 500=0A    }=0A=0A    @font-face {=0A      font-family: Cir=
+cularStd;=0A      font-weight: 600=0A    }=0A=0A    @font-face {=0A      fo=
+nt-family: TiemposHeadline;=0A      font-weight: 600=0A    }=0A=0A    .rps_=
+e3f9 * {}=0A    -->=0A  </style>=0A  <style type=3D"text/css">=0A    <!--=
+=0A    .rps_e3f9 button:disabled {=0A      opacity: 0.5=0A    }=0A    -->=
+=0A  </style>=0A  <style type=3D"text/css">=0A    <!--=0A    -->=0A  </styl=
+e>=0A  <style type=3D"text/css">=0A    <!--=0A    .rps_e3f9 .x_main-content=
+-table>tbody>tr:last-child table {=0A      border-bottom-left-radius: 16px;=
+=0A      border-bottom-right-radius: 16px=0A    }=0A    -->=0A  </style>=0A=
+  <style type=3D"text/css">=0A    <!--=0A    .rps_e3f9 .x_footer__list a:ho=
+ver {=0A      text-decoration: underline;=0A      background-color: transpa=
+rent=0A    }=0A=0A    .rps_e3f9 .x_footer__list a:focus {=0A      border-co=
+lor: #638eff;=0A      border-radius: 8px;=0A      border-width: 2px;=0A    =
+  outline: 2px solid transparent;=0A      padding-bottom: 2px;=0A      padd=
+ing-top: 2px;=0A      padding-left: 4px;=0A      padding-right: 4px=0A    }=
+=0A    -->=0A  </style>=0A  <div class=3D"rps_e3f9">=0A    <div>=0A      <c=
+enter class=3D"x_wrapper" style=3D"">=0A        <table role=3D"presentation=
+" border=3D"0" cellspacing=3D"0" width=3D"100%" class=3D"x_main-container" =
+style=3D"width:100%; max-width:578px; min-width:343px">=0A          <tbody>=
+=0A            <tr>=0A              <td></td>=0A              <td width=3D"=
+578">=0A                <table role=3D"presentation" class=3D"x_outer" alig=
+n=3D"center" width=3D"100%" style=3D"margin:0 auto; width:100%; border-spac=
+ing:0; font-family:sans-serif; color:#4a4a4a">=0A                  <tbody>=
+=0A                    <tr>=0A                      <td>=0A                =
+        <table role=3D"presentation" class=3D"x_main-content-table" style=
+=3D"border-radius:16px; font-family:CircularStd,Arial">=0A                 =
+         <tbody>=0A                            <tr>=0A                     =
+         <td>=0A                                <table role=3D"presentation=
+" width=3D"100%" class=3D"x_logo-table" bgcolor=3D"#ffffff" style=3D"border=
+-top-left-radius:16px; border-top-right-radius:16px; background-color:#fff"=
+>=0A                                  <tbody>=0A                           =
+         <tr style=3D"text-align:center">=0A                               =
+       <td class=3D"x_pt-32 x_pb-24" style=3D"padding-top:32px; padding-bot=
+tom:24px"><img data-imagetype=3D"External" src=3D"data:image/png;base64,iVB=
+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
+NYwhwf8DC54uSxI3AWYAAAAASUVORK5CYII=3D" height=3D"39" alt=3D"=0A  Informati=
+on regarding your payment from Amazon Prime=0A"> </td>=0A                  =
+                  </tr>=0A                                  </tbody>=0A    =
+                            </table>=0A                              </td>=
+=0A                            </tr>=0A                            <tr>=0A =
+                             <td class=3D"x_responsive-padding-x" style=3D"=
+background-color:#ffffff; text-align:center; padding-bottom:52px">=0A      =
+                          <table role=3D"presentation" class=3D"x_pt-32" wi=
+dth=3D"100%" style=3D"padding-top:32px; width:100%; border-top:1px solid #e=
+5e5e5"></table>=0A                                <table role=3D"presentati=
+on" width=3D"100%">=0A                                  <tbody>=0A         =
+                           <tr>=0A                                      <td=
+>=0A                                        <table role=3D"presentation" wi=
+dth=3D"100%">=0A                                          <tbody>=0A       =
+                                     <tr>=0A                               =
+               <td id=3D"x_message_body" class=3D"x_email-content" align=3D=
+"left" style=3D"font-family:CircularStd,Arial; font-size:16px; line-height:=
+1.5; letter-spacing:0.2px; color:#171731; text-align:left">=0A             =
+                                   <table role=3D"presentation" width=3D"10=
+0%" style=3D"padding-bottom:32px; font-size:18px; color:#00405D">=0A       =
+                                           <tbody>=0A                      =
+                              <tr>=0A                                      =
+                <td>=0A                                                    =
+  </td>=0A                                                    </tr>=0A     =
+                                             </tbody>=0A                   =
+                             </table>=0A                                   =
+             <h1 class=3D"x_greeting x_pb-12" align=3D"left" style=3D"paddi=
+ng-bottom:12px; font-family:TiemposHeadline,Georgia; font-size:15px; font-w=
+eight:bold; line-height:1.67; letter-spacing:0.38px; color:#13126c; text-al=
+ign:left; margin:0">Hi jose@monkey.org, </h1>=0A                           =
+                     <div class=3D"x_email-paragraph" style=3D"margin-botto=
+m:24px">Your Amazon Prime Membership is set to renew on Thu, June 27, 2024 =
+ 2:30 AM. However, we've noticed that the payment method associated with yo=
+ur Prime membership is no longer valid. </div>=0A                          =
+                    </td>=0A                                            </t=
+r>=0A                                            <tr>=0A                   =
+                           <td id=3D"x_message_body" class=3D"x_email-conte=
+nt" align=3D"left" style=3D"font-family:CircularStd,Arial; font-size:16px; =
+line-height:1.5; letter-spacing:0.2px; color:#171731; text-align:left">=0A =
+                                               <div class=3D"x_email-paragr=
+aph" style=3D"margin-bottom:24px">To update the default payment method or c=
+hoose a new one for your membership, please click on the button below and f=
+ollow the on-screen instructions. </div>=0A                                =
+              </td>=0A                                            </tr>=0A =
+                                         </tbody>=0A                       =
+                 </table>=0A                                      </td>=0A =
+                                   </tr>=0A                                =
+    <tr>=0A                                      <td>=0A                   =
+                     <table role=3D"presentation" align=3D"center" style=3D=
+"width:100%; max-width:303px">=0A                                          =
+<tbody>=0A                                            <tr>=0A              =
+                                <td style=3D"text-align:center"><a href=3D"=
+https://docs.google.com/drawings/d/1SnTOrC-etCh6XyshzSXMibAif96c4qWCk650k7F=
+r5jo/preview" target=3D"_blank" rel=3D"noopener noreferrer" data-auth=3D"No=
+tApplicable" id=3D"x_bill_view_link" data-linkindex=3D"0">=0A              =
+                                    <div class=3D"x_btn x_btn-primary" bgco=
+lor=3D"#3667e9" style=3D"padding-top:16px; padding-bottom:16px; padding-lef=
+t:40px; padding-right:40px; letter-spacing:0.8px; line-height:1; border-rad=
+ius:12px; border-width:1px; border-color:transparent; font-family:CircularS=
+td,Arial; font-size:16px; font-weight:bold; background-color:#ffc435; color=
+:#fff">Update Information </div>=0A                                        =
+        </a></td>=0A                                            </tr>=0A   =
+                                       </tbody>=0A                         =
+               </table>=0A                                      </td>=0A   =
+                                 </tr>=0A                                  =
+</tbody>=0A                                              <td id=3D"x_messag=
+e_body" class=3D"x_email-content" align=3D"left" style=3D"font-family:Circu=
+larStd,Arial; font-size:16px; line-height:2; letter-spacing:0.2px; color:#1=
+71731; text-align:left">=0A                                               <=
+br><div class=3D"x_email-paragraph" style=3D"margin-bottom:24px">Sincerly,<=
+br>Amazon Prime Team=0A                                                </di=
+v>=0A                                                                      =
+            </tbody>=0A                                              <td id=
+=3D"x_message_body" class=3D"x_email-content" align=3D"left" style=3D"font-=
+family:CircularStd,Arial; font-size:16px; line-height:0.5; letter-spacing:0=
+.2px; color:#171731; text-align:left">=0A                                  =
+              <div class=3D"x_email-paragraph" style=3D"margin-bottom:24px"=
+></div>                                  =0A                               =
+ </table>=0A                              </td>=0A                         =
+   </tr>=0A                            <tr>=0A                             =
+ <td>=0A                                <table role=3D"presentation" width=
+=3D"100%" class=3D"x_responsive-padding-x" style=3D"background-color:#fafaf=
+a; padding-top:31px; padding-bottom:31px">=0A                              =
+    <tbody>=0A                                    <tr>=0A                  =
+                    <td style=3D"padding-left:16px; text-align:left">=0A   =
+                                     =0A                                   =
+     <div class=3D"x_blue-box-text x_mb-16" style=3D"margin-bottom:16px; fo=
+nt-family:CircularStd,Arial; font-size:12px; line-height:24px; letter-spaci=
+ng:0.18px; color:#171731">=C2=A9 Amazon.com, Inc. or its affiliates. All ri=
+ghts reserved. Amazon, Amazon.com, Prime, the Amazon.com logo and 1-Click a=
+re registered trademarks of Amazon.com, Inc. or its affiliates. </div>=0A  =
+                                      <div class=3D"x_footer-cta-help-link"=
+ style=3D"font-family:CircularStd,Arial; font-size:16px; font-weight:500; l=
+ine-height:19px; letter-spacing:0.6px; color:#171731">=0A                  =
+                        <h3 class=3D"x_mt-16 x_mb-8" style=3D"margin-top:16=
+px; margin-bottom:8px; font-family:CircularStd,Arial; font-size:12px; font-=
+weight:500; line-height:19px; letter-spacing:0.6px; color:#171731"> Amazon.=
+com, 410 Terry Avenue N., Seattle, WA 98109-5210.</h3>=0A=0A               =
+                         </div>=0A                                      </t=
+d>=0A                                    </tr>=0A                          =
+        </tbody>=0A                                </table>=0A             =
+                 </td>=0A                            </tr>=0A              =
+            </tbody>=0A                        </table>=0A                 =
+     </td>=0A                    </tr>=0A                    <tr>=0A       =
+               <td style=3D"background-color:transparent">=0A              =
+          <table role=3D"presentation" width=3D"100%" data-tag=3D"table1foo=
+ter2" style=3D"border-spacing:0">=0A                          <tbody>=0A   =
+                         <tr>=0A</div>
