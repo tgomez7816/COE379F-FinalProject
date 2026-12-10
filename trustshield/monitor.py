@@ -21,6 +21,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -32,7 +33,9 @@ VERDICTS = ("verified_legitimate", "suspicious", "quarantined")
 DELIVERED = {"verified_legitimate": True, "suspicious": True, "quarantined": False}  # Lean `delivered`
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_BINARY = REPO_ROOT / "lean" / ".lake" / "build" / "bin" / "trustshield_monitor"
+# On Windows, lake build produces trustshield_monitor.exe.
+_EXE = ".exe" if os.name == "nt" else ""
+DEFAULT_BINARY = REPO_ROOT / "lean" / ".lake" / "build" / "bin" / f"trustshield_monitor{_EXE}"
 
 
 def to_permille(score: float) -> int:
@@ -83,9 +86,15 @@ class LeanMonitor:
         self.theta = theta
         self.call_timeout_s = call_timeout_s
         path = Path(binary) if binary else DEFAULT_BINARY
+        if not path.exists() and path.with_suffix(".exe").exists():
+            path = path.with_suffix(".exe")
         self.binary = str(path) if path.exists() else shutil.which("trustshield_monitor")
-        if self.binary is None and not allow_fallback:
-            raise FileNotFoundError(f"Lean monitor not built: {path} (run `lake build` in lean/)")
+        if self.binary is None:
+            if not allow_fallback:
+                raise FileNotFoundError(f"Lean monitor not built: {path} (run `lake build` in lean/)")
+            warnings.warn(f"Lean monitor not found at {path}; using the Python reference copy. "
+                          "Run `lake build` in lean/ so the proved Lean code makes decisions.",
+                          RuntimeWarning, stacklevel=2)
 
     @property
     def backend(self) -> str:
