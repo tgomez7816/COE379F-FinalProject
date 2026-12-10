@@ -94,7 +94,8 @@ LEGIT_DOMAINS = {"paypal.com", "apple.com", "amazon.com", "microsoft.com", #comm
 def _skeleton(domain: str) -> str: #NFKD-fold confusables to a skeleton
     d = unicodedata.normalize("NFKD", domain).encode("ascii", "ignore").decode() #breaks characters into base components -> convert to bytes, drop what can't be ASCII -> back to str
     table = str.maketrans({"0": "o", "1": "l", "3": "e", "5": "s", #transition table, maps confusing characters to visual equivalent
-                           "7": "t", "4": "a", "8": "b", "vv": "w"})
+                           "7": "t", "4": "a", "8": "b"})
+    d = d.replace("vv", "w") #two character error fix
     return d.lower().translate(table)
 
 def homog_domain(from_header: str, urls: list[str]) -> bool: #returns True if any observed domain is a lookalike of a known brand domain
