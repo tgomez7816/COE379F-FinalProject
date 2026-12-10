@@ -214,6 +214,6 @@ behave with a weak classifier.
 
 ## AI use
 
-Integration code (`trustshield/`, `app.py`, `tests/`, `scripts/`) was written with the help of
+Integration code (`trustshield/`, `app.py`, `scripts/`) was written with the help of
 Claude (Anthropic). It was reviewed and run by Samarth Bhatt. AI use in the Lean files is noted at
-the top of each file.
+the top of each file. All else was written by group members.
