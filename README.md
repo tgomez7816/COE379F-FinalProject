@@ -1,2 +1,169 @@
-# COE379F-FinalProject
-Final project for COE 379L Fall 2026
+# TrustShield
+
+Final project for COE 379L Fall 2026: phishing detection with a machine-learning
+classifier, where every final verdict is made by a safety monitor written and proved
+correct in Lean 4.
+
+```
+raw email ─► parser ─┬─► content classifier ─────── phishing score ──┐
+                     └─► authentication headers ─── SPF/DKIM/DMARC ──┼─► Lean monitor (verdictOf) ─► verdict ─► audit log
+        deadline supervisor ──────────────────────── timedOut flag ──┘     verified_legitimate | suspicious | quarantined
+```
+
+## Team
+
+| Member | Role | Main files |
+|---|---|---|
+| Taylor Gomez | AI classifier: features, adversarial evaluation | `final/features.py`, `final/adversarial_eval.py` ([README](final/features_adversarial_README.md)) |
+| Tanuj Tekkale | AI classifier: model training and evaluation | *(classifier to be added)* |
+| Carlton Parker | Formal verification | `lean/` ([specification](Formal%20Methods%20Specification%20Document.pdf)) |
+| Samarth Bhatt | Prototype integration: pipeline, Python–Lean bridge, demo, tests | `trustshield/`, `app.py`, `tests/`, `scripts/`, `samples/` |
+
+## Quick start
+
+```bash
+pip install -r requirements.txt
+
+# Lean (one-off): install elan, which fetches the version pinned in lean/lean-toolchain
+curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y
+source ~/.elan/env
+cd lean && lake build && cd ..        # checks every proof, builds lean/.lake/build/bin/trustshield_monitor
+
+python -m pytest -q                   # 26 tests, incl. Lean-vs-Python comparison (~20 s)
+python -m trustshield classify samples/
+streamlit run app.py                  # live demo
+```
+
+Full dataset and end-to-end evaluation:
+
+```bash
+bash scripts/download_data.sh         # SpamAssassin ham + Nazario phishing into data/raw/
+python scripts/prepare_data.py        # dedup, clean, 70/15/15 split into data/splits/
+python -m trustshield evaluate --phish data/splits/test/phish --ham data/splits/test/ham
+```
+
+`lake build` must be re-run after any change to `lean/`. Build output (`lean/.lake/`) is not
+committed: a stale binary gives wrong answers silently.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `lean/TrustShield/Auth.lean` | SPF, DKIM, DMARC result types; `authPasses` |
+| `lean/TrustShield/Monitor.lean` | `Verdict`, `MonitorInput`, the rule `verdictOf`, safety theorems |
+| `lean/TrustShield/Pipeline.lean` | Pipeline state model, liveness theorems |
+| `lean/TrustShield/Examples.lean` | Ten edge-case checks |
+| `lean/Main.lean` | The program Python calls |
+| `trustshield/parser.py` | `.eml`/mbox → subject, body, URLs, links, authentication headers |
+| `trustshield/auth.py` | Authentication-Results / Received-SPF → Lean's result values |
+| `trustshield/classifier.py` | Classifier interface, heuristic placeholder, transformer loader |
+| `trustshield/monitor.py` | Calls the Lean program; Python reference copy used only by tests |
+| `trustshield/pipeline.py` | End-to-end pipeline and deadline supervisor |
+| `trustshield/audit.py` | Hash-chained audit log |
+| `trustshield/cli.py`, `app.py` | Command line and Streamlit demo |
+| `tests/` | Pipeline tests and the Lean-vs-Python comparison |
+| `scripts/` | Data download and train/validation/test split |
+| `samples/` | Demo emails, one for each verdict ([list](samples/README.md)) |
+| `final/` | Feature extraction and adversarial evaluation |
+
+## Decision rule (`verdictOf`, lean/TrustShield/Monitor.lean)
+
+Scores and the threshold θ are integers from 0 to 1000 (probability × 1000). Authenticated
+means SPF, DKIM and DMARC all return `pass`. Default θ = 700, to be tuned on the validation split.
+
+| Condition (checked in order) | Verdict | Delivered |
+|---|---|---|
+| Timed out | quarantined | no |
+| Authenticated, score < θ | verified_legitimate | yes |
+| Authenticated, score ≥ θ | suspicious | yes, with warning |
+| Not authenticated, score ≥ θ | quarantined | no |
+| Not authenticated, score < θ | suspicious | yes, with warning |
+
+## Proved properties
+
+All checked by `lake build`. Details in the [Formal Methods Specification Document](Formal%20Methods%20Specification%20Document.pdf).
+
+| Property | Theorem | Guarantee, for every θ and every email |
+|---|---|---|
+| Evidence Consistency | `evidence_consistency` | Failed authentication is never verified_legitimate |
+| No Unsafe Delivery | `no_unsafe_delivery` | Failed authentication with score ≥ θ is never delivered |
+| Default-deny | `timeout_quarantines` | A timeout always gives quarantined |
+| Eventual Decision | `decided_within_two`, `eventual_decision` | Every email is decided within 2 transitions |
+| Exactly one verdict | `decided_stable` | A decided verdict never changes |
+| Timeout in the pipeline | `timeout_decides_quarantined` | A timed-out email ends decided as quarantined |
+
+## How Python uses the Lean monitor
+
+The verdict always comes from the compiled Lean program, never from Python:
+
+```
+lean/.lake/build/bin/trustshield_monitor <spf> <dkim> <dmarc> <score> <theta> <timedOut>
+  → verified_legitimate | suspicious | quarantined     (exit code 1 on unrecognised input)
+```
+
+* **Evidence.** `auth.py` reads the top `Authentication-Results` header (added by the receiving
+  server) and keeps each result at the detail of Lean's types, e.g. `softfail` or `permerror`.
+  Lean, not Python, decides what counts as passing. Missing headers and values Lean has no
+  constructor for become `none`. Results are read as recorded, with no live DNS lookups, because
+  the corpus emails are years old.
+* **Deadline supervisor.** Parsing and classification run under a deadline (default 5 s).
+  If they time out or crash, Python still asks Lean, with `timedOut = true`, so
+  `timeout_quarantines` decides the outcome.
+* **Fail-safe bridge.** A non-zero exit, unexpected output or an unavailable program is treated
+  as `quarantined`. If the program is not built, the audit log records
+  `"monitor_backend": "python-reference"`.
+* **Not proved, covered by tests:** header parsing, score rounding, the command-line
+  interface, and the Python timer's match with Pipeline.lean's model.
+  `tests/test_monitor_equivalence.py` runs the Lean program against a Python copy of `verdictOf` on
+  all 175 SPF × DKIM × DMARC combinations, both `timedOut` values and every score where the
+  verdict can change, under five thresholds (over 4,000 cases).
+* **Audit log.** Every verdict is written once to a hash-chained JSON Lines file. Editing,
+  deleting or reordering a record breaks the chain (`python -m trustshield verify-audit <file>`).
+
+## Results so far (heuristic placeholder classifier, θ = 700)
+
+Test split of 523 deduplicated emails (114 phishing, 409 ham). These numbers are a baseline for
+the fine-tuned classifier to beat.
+
+| Verdict | Phishing | Ham |
+|---|---|---|
+| quarantined | 6 | 0 |
+| suspicious | 71 | 409 |
+| verified_legitimate | 37 | 0 |
+
+* Quarantine as the positive class: precision 1.00, recall 0.05.
+* Any warning (quarantined or suspicious) as the positive class: recall 0.68, precision 0.16.
+
+### Findings to note in the report
+
+* **The datasets differ in their headers.** The 2003 SpamAssassin ham has no
+  Authentication-Results headers, but 99.7% of the 2024 Nazario phishing does. So no ham can be
+  `verified_legitimate`, and all of it is `suspicious`. A classifier given header features
+  could also learn "has auth header ⇒ phishing". The classifier should use subject and body
+  text only.
+* **Most phishing passes authentication.** About half of the 2024 phishing emails pass SPF,
+  DKIM and DMARC, for example real Google Drive share notifications. Authentication proves who
+  sent an email, not that it is safe.
+* **Known limitation.** An authenticated email that the classifier scores below θ is
+  `verified_legitimate`. With the placeholder classifier this happened to 37 test phishing
+  emails (see `samples/phish_auth_pass_low_score_google_share.eml`). A stronger classifier
+  reduces this. The proofs bound what the system can do with any score, but cannot make a
+  score correct.
+
+## Data sources
+
+* SpamAssassin public corpus, 2003 ham: <https://spamassassin.apache.org/old/publiccorpus/>
+* Nazario phishing corpus, 2022–2025: <https://monkey.org/~jose/phishing/>
+
+## References
+
+* RFC 7208, Sender Policy Framework (SPF). RFC 6376, DomainKeys Identified Mail (DKIM).
+  RFC 7489, DMARC. RFC 8601, the Authentication-Results header.
+* Lean 4 and Lake: <https://lean-lang.org>
+* COE 379L course notes, Units 1–3: <https://coe-379l-fa26.readthedocs.io>
+
+## AI use
+
+Integration code (`trustshield/`, `app.py`, `tests/`, `scripts/`) was written with the help of
+Claude (Anthropic). It was reviewed and run by Samarth Bhatt. AI use in the Lean files is noted at
+the top of each file.

@@ -1,5 +1,0 @@
-{"log":
- [{"message":
-   ".> /home/skb3295/.elan/toolchains/leanprover--lean4---v4.14.0/bin/leanc -o ././.lake/build/bin/trustshield_monitor ././.lake/build/ir/Main.c.o.export ././.lake/build/ir/TrustShield/Monitor.c.o.export",
-   "level": "trace"}],
- "depHash": "8697702995367335756"}
