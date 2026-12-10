@@ -86,7 +86,10 @@ def urgency_score(body: str, subject: str = "") -> float: #ensity of urgency phr
     words = max(len(text.split()), 1)
     return min(hits / (words / 50.0) / 3.0, 1.0) #saturates ~3 hits/50 words
 
-#Homoglyph-domain detection
+#homoglyph-domain detection
+LEGIT_DOMAINS = {"paypal.com", "apple.com", "amazon.com", "microsoft.com", #common legitimate domains (AI suggested)
+                 "google.com", "chase.com", "wellsfargo.com", "netflix.com",
+                 "outlook.com", "gmail.com"}
 
 #public entry point
 

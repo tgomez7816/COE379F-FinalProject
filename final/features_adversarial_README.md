@@ -34,3 +34,7 @@ Messages addressed:
 - avoid "suspension/deactivation"
 - 24 hours
 
+### Feature function group: homoglyph detection
+This group of 3 functions detect lookalike domains. This function should catch examples like; paypa1-verify.com instead of paypal.com, or Unicode homoglyphs invisible to the human eye.
+
+#### `_skeleton(domain)`
