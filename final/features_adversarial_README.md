@@ -1,4 +1,4 @@
-## Feature.py Functions
+## `Features.py` Functions
 
 ### `url_rep_score(urls)`
 Condenses all URLs in an email into a single 0–1 suspicion score, plus URL counts. It is important because the URLs are only a payload of phisihing. The attacker needs the email user to use/reach the URL.
@@ -57,3 +57,14 @@ This is the single function the rest of the system calls. It takes a parsed-emai
 Design details to note:
 - This function is the "one door in." The pipeline calls only one function. The classifier gets only one object. If a fifth feature was added only this function would need editing.
 - The function owns the input contract. The docstring specifies the exact dict keys ('body', 'subject', 'from', 'return_path', 'urls'), so for parsing raw emails upstream they know precisely what to provide.
+
+## `Adversarial_eval.py`
+This module implements the adversarial robustness evaluation sub-component of TrustShield's AI component. It answers one question
+with numbers instead of hand-waving:
+- What happens to our phishing classifier when an attacker asks an LLM to rewrite their phishing email?
+
+Attackers increasingly use AI-generated content to craft convincing phishing emails that evade both human scrutiny and traditional spam filters. This module simulates that threat: it takes real phishing emails from the held-out test set, uses an LLM to paraphrase them while preserving the malicious payload, and measures how much the classifier's detection performance degrades.
+
+The output of this module is the 'adversarial robustness results'
+section of the project's evaluation report deliverable, alongside
+precision, recall, and F1.
