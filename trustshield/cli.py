@@ -11,6 +11,7 @@ import json
 import random
 import sys
 from collections import Counter
+from pathlib import Path
 
 from .audit import verify_chain
 from .classifier import load_classifier
@@ -20,9 +21,14 @@ from .pipeline import DEFAULT_TIMEOUT_S, TrustShield, result_dict
 
 
 def _system(args) -> TrustShield:
+    theta = args.theta
+    if theta is None and args.model:
+        threshold_path = Path(args.model) / "threshold.json"
+        if threshold_path.exists():
+            theta = round(json.loads(threshold_path.read_text())["threshold"] * 1000)
     return TrustShield(
         classifier=load_classifier(args.model),
-        monitor=LeanMonitor(args.monitor, theta=args.theta),
+        monitor=LeanMonitor(args.monitor, theta=THETA if theta is None else theta),
         timeout_s=args.timeout, audit_path=args.audit)
 
 
@@ -110,7 +116,7 @@ def main(argv=None) -> int:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--model", help="fine-tuned transformer folder (default: heuristic stub)")
     common.add_argument("--monitor", help="path to the Lean monitor binary")
-    common.add_argument("--theta", type=int, default=THETA, help="per-mille, default %(default)s")
+    common.add_argument("--theta", type=int, help="per-mille; defaults to the model's validation threshold or %(default)s" % {"default": THETA})
     common.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_S, help="seconds per email")
     common.add_argument("--audit", default="audit/audit.jsonl", help="audit log path ('' to disable)")
     sub = p.add_subparsers(dest="cmd", required=True)

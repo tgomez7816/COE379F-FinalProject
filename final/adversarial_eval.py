@@ -7,10 +7,7 @@ outputs:
 """
 import json
 import statistics
-from openai import OpenAI #common LLM enpoint
 from features import extract_features #gets the EmailFeatures
-
-client = OpenAI()
 
 #paraphrased phishing
 
@@ -25,6 +22,9 @@ Original email:
 {body}"""
 
 def paraphrase(body: str, n_variants: int = 3, temperature: float = 0.9) -> list[str]:
+    from openai import OpenAI
+
+    client = OpenAI()
     variants = []
     for _ in range(n_variants):
         resp = client.chat.completions.create(
@@ -67,14 +67,15 @@ def evaluate_robustness(classifier, test_set: list[dict], n_variants: int = 3): 
     report = {
         "n_test_emails": len(test_set),
         "n_phishing": n_phish,
-        "mean_score_original_phish": statistics.mean(
-            s for s, e in zip(orig_scores, test_set) if e["label"] == 1),
-        "mean_score_paraphrased_phish": statistics.mean(adv_scores),
+        "mean_score_original_phish": None,
+        "mean_score_paraphrased_phish": statistics.mean(adv_scores) if adv_scores else None,
         "score_drop": None,   # filled below
         "evasion_rate": flips / max(n_phish, 1),
     }
-    report["score_drop"] = (report["mean_score_original_phish"]
-                            - report["mean_score_paraphrased_phish"])
+    original_phish = [s for s, e in zip(orig_scores, test_set) if e["label"] == 1]
+    report["mean_score_original_phish"] = statistics.mean(original_phish) if original_phish else None
+    if report["mean_score_original_phish"] is not None and report["mean_score_paraphrased_phish"] is not None:
+        report["score_drop"] = report["mean_score_original_phish"] - report["mean_score_paraphrased_phish"]
     return report
 
 

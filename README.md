@@ -34,6 +34,10 @@ python -m trustshield classify samples/
 streamlit run app.py                  # live demo
 ```
 
+For a reproducible Conda environment, run `conda env create -f environment.yml` and
+`conda activate trustshield`. The default classifier is a lightweight heuristic baseline,
+so the sample workflow runs before training or downloading model weights.
+
 Full dataset and end-to-end evaluation:
 
 ```bash
@@ -41,6 +45,20 @@ bash scripts/download_data.sh         # SpamAssassin ham + Nazario phishing into
 python scripts/prepare_data.py        # dedup, clean, 70/15/15 split into data/splits/
 python -m trustshield evaluate --phish data/splits/test/phish --ham data/splits/test/ham
 ```
+
+Train the DistilBERT classifier on CPU or GPU and evaluate the selected checkpoint on the
+held-out test split:
+
+```bash
+python scripts/train_classifier.py --data data/splits --out models/distilbert-phishing
+python -m trustshield classify --model models/distilbert-phishing samples/
+```
+
+Training selects the classification threshold on `val.csv`; the CLI uses that threshold
+automatically when the model is selected. It writes validation and test metrics beside the
+model. Base weights are downloaded from Hugging Face the first time the
+training command runs. To keep CPU training practical, the script defaults to two epochs,
+batch size 8, and a 256-token limit; these can be adjusted with command-line options.
 
 `lake build` must be re-run after any change to `lean/`. Build output (`lean/.lake/`) is not
 committed: a stale binary gives wrong answers silently.
@@ -120,7 +138,14 @@ lean/.lake/build/bin/trustshield_monitor <spf> <dkim> <dmarc> <score> <theta> <t
 * **Audit log.** Every verdict is written once to a hash-chained JSON Lines file. Editing,
   deleting or reordering a record breaks the chain (`python -m trustshield verify-audit <file>`).
 
-## Results so far (heuristic placeholder classifier, θ = 700)
+## Fine-tuned classifier run
+
+The checked-in evaluation summary is [reports/classifier_test_metrics.json](reports/classifier_test_metrics.json).
+On the downloaded, deduplicated held-out split, the one-epoch CPU run (128-token limit)
+achieved precision 0.986, recall 1.000, and F1 0.993 at the validation-selected threshold
+of 0.85. The trained weights are generated locally under `models/` and are not checked in.
+
+## Heuristic baseline (θ = 700)
 
 Test split of 523 deduplicated emails (114 phishing, 409 ham). These numbers are a baseline for
 the fine-tuned classifier to beat.

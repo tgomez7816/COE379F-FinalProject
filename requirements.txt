@@ -1,5 +1,5 @@
 streamlit>=1.30
 pytest>=7
-# For the fine-tuned classifier (AI team):
-# torch
-# transformers
+torch>=2.2
+transformers>=4.40,<5
+openai>=1.30
