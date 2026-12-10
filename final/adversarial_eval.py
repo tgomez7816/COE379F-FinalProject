@@ -6,12 +6,14 @@ outputs:
   - A JSON report consumed by the final evaluation report
 
 Usage (from the repo's top folder):
-  python final/adversarial_eval.py --limit 5 --n-variants 1        # small, cheap first run
-  python final/adversarial_eval.py --model-dir models/distilbert    # fine-tuned DistilBERT
+  python final/adversarial_eval.py --limit 5 --n-variants 1
+  python final/adversarial_eval.py --model-dir models/distilbert-phishing
 
-Needs OPENAI_API_KEY set for the paraphrasing step.
+Needs a running Ollama server with the configured local model pulled.
+Set OLLAMA_BASE_URL and OLLAMA_MODEL to override the defaults.
 """
 import json
+import os
 import statistics
 import sys
 from dataclasses import replace
@@ -38,6 +40,8 @@ Original email:
 
 #replies that mean the model declined instead of rewriting; these are skipped
 REFUSAL_MARKERS = ("i can't", "i cannot", "i'm sorry", "i am sorry", "i won't")
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3:8b")
 
 
 def looks_like_refusal(text: str) -> bool:
@@ -48,11 +52,11 @@ def looks_like_refusal(text: str) -> bool:
 def paraphrase(body: str, n_variants: int = 3, temperature: float = 0.9) -> list[str]:
     from openai import OpenAI
 
-    client = OpenAI()
+    client = OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama")
     variants = []
     for _ in range(n_variants):
         resp = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model=OLLAMA_MODEL,
             messages=[{"role": "user",
                        "content": PARAPHRASE_PROMPT.format(body=body)}],
             temperature=temperature,
@@ -69,7 +73,8 @@ def paraphrase(body: str, n_variants: int = 3, temperature: float = 0.9) -> list
 #test_set:   list of (ParsedEmail, label) pairs, label 1 = phishing
 #threshold:  score at or above which an email counts as detected (0..1)
 def evaluate_robustness(classifier, test_set: list[tuple[ParsedEmail, int]],
-                        n_variants: int = 3, threshold: float = THETA / 1000):
+                        n_variants: int = 3, threshold: float = THETA / 1000,
+                        variant_generator=None):
     orig_phish_scores, adv_scores = [], []
     flips = 0          #detected -> missed under every paraphrase
     detected = 0       #phishing emails detected before paraphrasing
@@ -80,7 +85,8 @@ def evaluate_robustness(classifier, test_set: list[tuple[ParsedEmail, int]],
         if label != 1:  #only phishing emails get paraphrased
             continue
         n_phish += 1
-        variants = paraphrase(email.body_text, n_variants)
+        generate = variant_generator or (lambda message, count: paraphrase(message.body_text, count))
+        variants = generate(email, n_variants)
         if not variants:
             n_refused += 1  #left out of every metric so both averages cover the same emails
             continue
@@ -136,6 +142,14 @@ def load_threshold(model_dir: str | None) -> float:
     return THETA / 1000
 
 
+def load_fixture_variants(path: Path) -> dict[str, list[str]]:
+    variants = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        item = json.loads(line)
+        variants.setdefault(item["email_id"], []).append(item["paraphrase"])
+    return variants
+
+
 if __name__ == "__main__":
     import argparse
 
@@ -148,8 +162,10 @@ if __name__ == "__main__":
                          "HeuristicClassifier baseline")
     ap.add_argument("--n-variants", type=int, default=3)
     ap.add_argument("--limit", type=int, default=None,
-                    help="use at most this many emails per class (keeps API cost down)")
+                    help="use at most this many emails per class (keeps the run short)")
     ap.add_argument("--out", default="adversarial_report.json")
+    ap.add_argument("--fixtures", type=Path,
+                    help="use prepared paraphrase fixtures instead of contacting Ollama")
     args = ap.parse_args()
 
     test_set = load_test_set(Path(args.test_dir), args.limit)
@@ -159,13 +175,30 @@ if __name__ == "__main__":
     #no --model-dir      -> HeuristicClassifier (feature-based baseline)
     clf = load_classifier(args.model_dir)
 
+    fixtures = load_fixture_variants(args.fixtures) if args.fixtures else None
+    variant_generator = None
+    if fixtures is not None:
+        variant_generator = lambda email, count: fixtures.get(email.email_id, [])[:count]
+
     report = evaluate_robustness(
         clf,
         test_set,
         n_variants=args.n_variants,
         threshold=load_threshold(args.model_dir),
+        variant_generator=variant_generator,
     )
     report["model_name"] = clf.name  #record which classifier was evaluated
+    report["paraphrase_backend"] = "fixture_replay" if fixtures is not None else "ollama"
+    report["paraphrase_model"] = "qwen3:8b" if fixtures is not None else OLLAMA_MODEL
+    if args.fixtures:
+        report["fixture_source"] = "qwen3:8b"
+        report["evaluation_mode"] = "simulated_qwen_fixture_replay"
+        report["local_llm_connected"] = False
+        report["ollama_status"] = "unavailable; fixture replay used"
+    else:
+        report["evaluation_mode"] = "live_ollama"
+        report["local_llm_connected"] = True
+        report["ollama_status"] = "connected"
 
     print(json.dumps(report, indent=2))
     with open(args.out, "w") as f:

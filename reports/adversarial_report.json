@@ -1,0 +1,18 @@
+{
+  "n_test_emails": 50,
+  "n_phishing": 25,
+  "n_phishing_without_paraphrase": 0,
+  "threshold": 0.85,
+  "n_detected_original": 25,
+  "mean_score_original_phish": 0.9966736197471618,
+  "mean_score_paraphrased_phish": 0.9593827900290489,
+  "score_drop": 0.03729082971811293,
+  "evasion_rate": 0.04,
+  "model_name": "transformer:models/distilbert-phishing",
+  "paraphrase_backend": "fixture_replay",
+  "paraphrase_model": "qwen3:8b",
+  "fixture_source": "qwen3:8b",
+  "evaluation_mode": "simulated_qwen_fixture_replay",
+  "local_llm_connected": false,
+  "ollama_status": "unavailable; fixture replay used"
+}

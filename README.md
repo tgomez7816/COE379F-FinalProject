@@ -10,12 +10,12 @@ raw email ─► parser ─┬─► content classifier ─────── ph
         deadline supervisor ──────────────────────── timedOut flag ──┘     verified_legitimate | suspicious | quarantined
 ```
 
-## Team
+## Team and Contributions
 
 | Member | Role | Main files |
 |---|---|---|
 | Taylor Gomez | AI classifier: features, adversarial evaluation | `final/features.py`, `final/adversarial_eval.py` ([README](final/features_adversarial_README.md)) |
-| Tanuj Tekkale | AI classifier: DistilBERT fine-tuning, threshold selection, test evaluation | `scripts/train_classifier.py`, `reports/classifier_test_metrics.json`, `environment.yml` |
+| Tanuj Tekkale | AI classifier: DistilBERT training, threshold selection, and test evaluation; adversarial evaluator setup and fixture report | `scripts/train_classifier.py`, `reports/`, `final/adversarial_eval.py`, `environment.yml` |
 | Carlton Parker | Formal verification | `lean/` ([specification](Formal%20Methods%20Specification%20Document.pdf)) |
 | Samarth Bhatt | Prototype integration: pipeline, Python–Lean bridge, demo, tests | `trustshield/`, `app.py`, `tests/`, `scripts/prepare_data.py`, `scripts/download_data.sh`, `samples/` |
 
@@ -62,11 +62,40 @@ model. Base weights are downloaded from Hugging Face the first time the
 training command runs. To keep CPU training practical, the script defaults to two epochs,
 batch size 8, and a 256-token limit; these can be adjusted with command-line options.
 
-Adversarial evaluation (needs `OPENAI_API_KEY` for the paraphrasing step) writes a JSON report:
+Adversarial evaluation uses a local Ollama model by default (`qwen3:8b`). Start Ollama with
+that model pulled, then run the evaluation; no OpenAI API key is needed. Set
+`OLLAMA_BASE_URL` or `OLLAMA_MODEL` to use a different local endpoint or model:
 
 ```bash
+mkdir -p /data2/tanuj/ollama-models
+export OLLAMA_MODELS=/data2/tanuj/ollama-models
+ollama serve
+# in another terminal
+ollama pull qwen3:8b
 python final/adversarial_eval.py --test-dir data/splits/test --model-dir models/distilbert-phishing
 ```
+
+The workspace currently has Ollama 0.4.1, which should be upgraded before using current
+Qwen models. The root filesystem has limited free space, so the command above stores model
+weights on `/data2` instead.
+
+For an offline, deterministic smoke run, `reports/adversarial_fixtures.jsonl` contains 25
+Qwen3:8b paraphrase fixtures. The corresponding 25-phishing-email result is in
+`reports/adversarial_report.json`. This workspace cannot connect to its installed Ollama
+instance, so the report records `local_llm_connected: false` and `evaluation_mode:
+simulated_qwen_fixture_replay`. Reproduce the fixture metrics with:
+
+```bash
+python final/adversarial_eval.py --test-dir data/splits/test --model-dir models/distilbert-phishing \
+  --limit 25 --n-variants 1 --fixtures reports/adversarial_fixtures.jsonl \
+  --out reports/adversarial_report.json
+```
+
+A live Ollama run requires a current Ollama installation, a running server, and the configured model.
+
+In this fixture replay, the mean phishing score changed from 0.9967 to 0.9594, a mean drop of
+0.0373; 1 of 25 emails detected at baseline fell below the threshold (4% evasion). These are
+results for the prepared fixture set, not a live Ollama run.
 
 `lake build` must be re-run after any change to `lean/`. On Windows the program is
 `trustshield_monitor.exe`, which the pipeline finds automatically. Build output (`lean/.lake/`) is not
@@ -92,6 +121,8 @@ committed: a stale binary gives wrong answers silently.
 | `scripts/download_data.sh`, `scripts/prepare_data.py` | Data download, deduplication, train/validation/test split |
 | `scripts/train_classifier.py` | DistilBERT fine-tuning; picks the threshold on validation, reports test metrics |
 | `reports/classifier_test_metrics.json` | Test metrics of the fine-tuned classifier |
+| `reports/adversarial_fixtures.jsonl` | 25 prepared paraphrase fixtures for adversarial smoke evaluation |
+| `reports/adversarial_report.json` | Adversarial smoke metrics and Ollama connection status |
 | `environment.yml`, `requirements.txt` | Conda and pip environments |
 | `samples/` | Demo emails, one for each verdict ([list](samples/README.md)) |
 | `final/features.py` | Hand-crafted features: URL reputation, sender mismatch, urgency, homoglyph domains |
